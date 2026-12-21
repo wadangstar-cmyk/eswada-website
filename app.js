@@ -50,7 +50,16 @@ async function tampilkanKontenPublik(){await Promise.all([
  readPublished("pengumuman","informasiGrid",d=>renderBasic(d,["judul"],["isi"],["dibuatPada"]),"Belum ada pengumuman yang diterbitkan."),
  readPublished("agenda","agendaGrid",d=>renderBasic(d,["judul"],["deskripsi"],["tanggal","lokasi"]),"Belum ada agenda yang diterbitkan."),
  readPublished("berita","beritaGrid",d=>renderBasic(d,["judul"],["isi","ringkasan","deskripsi"],["tanggal"]),"Belum ada berita yang diterbitkan."),
- readPublished("data_guru","guruGrid",d=>makeCard(pick(d,["nama"],"Guru"),pick(d,["detailTugas","jenisGuru"],"Tenaga pendidik"),d.jenisGuru||"",d.fotoUrl||""),"Direktori guru belum tersedia."),
+ readPublished("data_guru","guruGrid",d=>{
+    const card = makeCard(
+        pick(d,["nama"],"Guru"),
+        pick(d,["detailTugas","jenisGuru"],"Tenaga pendidik"),
+        d.jenisGuru||"",
+        d.fotoUrl||""
+    );
+    card.classList.add("guru-card");
+    return card;
+},"Direktori guru belum tersedia."),
  readPublished("prestasi","prestasiGrid",d=>makeCard(pick(d,["namaPrestasi"],"Prestasi"),pick(d,["keterangan","peraih"],""),[d.tingkat,d.tahun].filter(Boolean).join(" • "),d.fotoUrl||""),"Belum ada prestasi."),
  readPublished("program_unggulan","programGrid",d=>renderBasic(d,["nama"],["deskripsi","isi"],["urutan"]),"Belum ada program."),
  readPublished("ekstrakurikuler","ekskulGrid",d=>renderBasic(d,["nama"],["deskripsi","pembina"],["jadwal","lokasi"]),"Belum ada ekstrakurikuler."),
