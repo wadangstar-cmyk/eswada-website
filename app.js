@@ -18,7 +18,30 @@ const pick = (data, keys, fallback = "Informasi sekolah") => {
 function dateText(value) { if(!value)return ""; if(typeof value==="string")return value; if(value?.toDate)return value.toDate().toLocaleDateString("id-ID"); if(value instanceof Date)return value.toLocaleDateString("id-ID"); return ""; }
 function node(tag, className, value) { const el=document.createElement(tag); if(className)el.className=className; if(value!==undefined&&value!==null)el.textContent=String(value); return el; }
 function empty(target,message){if(target)target.replaceChildren(node("p","empty-state",message));}
-function makeCard(title,description,meta="",imageUrl=""){const a=node("article","dynamic-card");if(imageUrl&&/^https:\/\//i.test(imageUrl)){const img=node("img","dynamic-image");img.src=imageUrl;img.alt=title;img.loading="lazy";img.onerror=()=>img.remove();a.append(img);}const b=node("div","dynamic-card-body");b.append(node("h3","",title));if(meta)b.append(node("small","",meta));b.append(node("p","",description));a.append(b);return a;}
+function normalizeImageUrl(rawUrl){
+ const raw=typeof rawUrl==="string"?rawUrl.trim():"";
+ if(!raw||!/^https:\/\//i.test(raw))return "";
+ try{
+  const url=new URL(raw);
+  const host=url.hostname.toLowerCase();
+  if(host==="drive.google.com"||host.endsWith(".drive.google.com")){
+   let fileId=url.searchParams.get("id")||"";
+   if(!fileId){const match=url.pathname.match(/\/file\/d\/([^/]+)/)||url.pathname.match(/\/d\/([^/]+)/);if(match)fileId=match[1];}
+   if(fileId)return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1200`;
+  }
+  return url.href;
+ }catch{return "";}
+}
+function makeCard(title,description,meta="",imageUrl=""){
+ const a=node("article","dynamic-card");
+ const imageSrc=normalizeImageUrl(imageUrl);
+ if(imageSrc){
+  const img=node("img","dynamic-image");img.src=imageSrc;img.alt=title;img.loading="lazy";img.decoding="async";
+  img.onerror=()=>{const fallback=node("div","dynamic-image-placeholder",(String(title||"E").trim().charAt(0)||"E").toUpperCase());fallback.setAttribute("aria-label",`Foto ${title} tidak dapat dimuat`);img.replaceWith(fallback);};
+  a.append(img);
+ }
+ const b=node("div","dynamic-card-body");b.append(node("h3","",title));if(meta)b.append(node("small","",meta));b.append(node("p","",description));a.append(b);return a;
+}
 function renderBasic(d,titles,descs,metas=[]){return makeCard(pick(d,titles,"Informasi sekolah"),pick(d,descs,"Informasi lebih lanjut dapat diperoleh dari sekolah."),pick(d,metas,""));}
 async function readPublished(name,targetId,mapper,message){const target=$(targetId);if(!target)return;try{const snap=await getDocs(query(collection(db,name),where("status","==","TERBIT"),limit(40)));target.replaceChildren();if(snap.empty)return empty(target,message);snap.forEach(x=>{const c=mapper(x.data(),x.id);if(c)target.append(c);});if(!target.children.length)empty(target,message);}catch(e){console.error(`Gagal memuat ${name}:`,e);empty(target,"Informasi belum dapat dimuat. Periksa koneksi atau hak akses data.");}}
 async function tampilkanProfilSekolah(){try{const snap=await getDoc(doc(db,"profil_sekolah","utama"));if(!snap.exists())return;const d=snap.data();if(d.status&&d.status!=="TERBIT")return;const set=(id,v)=>{if($(id))$(id).textContent=v||"";};set("namaSekolah",d.namaSekolah||"SD Negeri Wadang II");set("deskripsiSekolah",d.deskripsi||"Selamat datang di website resmi SD Negeri Wadang II.");set("alamatSekolah",d.alamat?`Alamat: ${d.alamat}`:"");set("kepalaSekolah",d.kepalaSekolah?`Kepala Sekolah: ${d.kepalaSekolah}`:"");const extra=$("profilLengkap");if(extra){extra.replaceChildren();for(const [label,value] of [["Visi",d.visi],["Misi",d.misi]]){if(!value)continue;const w=node("div","profile-detail");w.append(node("h4","",label));w.append(node("p","",Array.isArray(value)?value.join("\n"):String(value)));extra.append(w);}for(const [label,value] of [["NPSN",d.npsn],["Email",d.email],["Telepon",d.telepon]])if(value)extra.append(node("p","profile-meta",`${label}: ${value}`));}const contact=$("footerContact");if(contact){contact.replaceChildren(node("h3","","Hubungi Kami"));[d.alamat,d.telepon?`Telepon: ${d.telepon}`:"",d.email?`Email: ${d.email}`:""].filter(Boolean).forEach(v=>contact.append(node("p","",v)));}}catch(e){console.error("Gagal mengambil profil sekolah:",e);}}
